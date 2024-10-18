@@ -1,4 +1,4 @@
-FROM docker.io/library/debian:trixie-slim
+FROM mtr.devops.telekom.de/osc/gardener/debian:trixie-slim
 
 # XXX: Debian unstable required for python3-sqlalchemy (>= 2)
 RUN sed -i -e 's/Suites: trixie trixie-updates/\0 unstable/' /etc/apt/sources.list.d/debian.sources

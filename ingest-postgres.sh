@@ -21,20 +21,23 @@ APT_CONFIG=conf/ingest-debsrc/apt.conf apt-get -q update \
 git clone --depth=1 https://salsa.debian.org/security-tracker-team/security-tracker
 
 mkdir -p gardenlinux-packages
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.1/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.1.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.2/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.2.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.3/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.3.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.5/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.5.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.7/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.7.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.8/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.8.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.9/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.9.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1443.10/main/binary-amd64/Packages.gz > gardenlinux-packages/1443.10.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1592.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1592.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1592.1/main/binary-amd64/Packages.gz > gardenlinux-packages/1592.1.gz
+#curl -s https://packages.gardenlinux.io/gardenlinux/dists/1061.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1061.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1435.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1435.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1436.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1436.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1491.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1491.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1504.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1504.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1510.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1510.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1605.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1605.0.gz
+curl -s https://packages.gardenlinux.io/gardenlinux/dists/1654.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1654.0.gz
 curl -s https://packages.gardenlinux.io/gardenlinux/dists/today/main/binary-amd64/Packages.gz > gardenlinux-packages/today.gz
-gunzip gardenlinux-packages/1443*.gz
-gunzip gardenlinux-packages/1592*.gz
+#gunzip gardenlinux-packages/1061.0.gz
+gunzip gardenlinux-packages/1435.0.gz
+gunzip gardenlinux-packages/1436.0.gz
+gunzip gardenlinux-packages/1491.0.gz
+gunzip gardenlinux-packages/1504.0.gz
+gunzip gardenlinux-packages/1510.0.gz
+gunzip gardenlinux-packages/1605.0.gz
+gunzip gardenlinux-packages/1654.0.gz
 gunzip gardenlinux-packages/today.gz
 
 echo "Run data ingestion (ingest-debsrc - debian trixie)"
@@ -45,28 +48,22 @@ echo "Run data ingestion (ingest-debsec - debian)"
 glvd-data ingest-debsec debian security-tracker/data
 echo "Run data ingestion (ingest-debsrc - gardenlinux today)"
 glvd-data ingest-debsrc gardenlinux today ./gardenlinux-packages/today
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.0)"
-glvd-data ingest-debsrc gardenlinux 1443.0 ./gardenlinux-packages/1443.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.1)"
-glvd-data ingest-debsrc gardenlinux 1443.1 ./gardenlinux-packages/1443.1
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.2)"
-glvd-data ingest-debsrc gardenlinux 1443.2 ./gardenlinux-packages/1443.2
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.3)"
-glvd-data ingest-debsrc gardenlinux 1443.3 ./gardenlinux-packages/1443.3
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.5)"
-glvd-data ingest-debsrc gardenlinux 1443.5 ./gardenlinux-packages/1443.5
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.7)"
-glvd-data ingest-debsrc gardenlinux 1443.7 ./gardenlinux-packages/1443.7
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.8)"
-glvd-data ingest-debsrc gardenlinux 1443.8 ./gardenlinux-packages/1443.8
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.9)"
-glvd-data ingest-debsrc gardenlinux 1443.9 ./gardenlinux-packages/1443.9
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1443.10)"
-glvd-data ingest-debsrc gardenlinux 1443 ./gardenlinux-packages/1443.10
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.0)"
-glvd-data ingest-debsrc gardenlinux 1592.0 ./gardenlinux-packages/1592.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.1)"
-glvd-data ingest-debsrc gardenlinux 1592 ./gardenlinux-packages/1592.1
+# echo "Run data ingestion (ingest-debsrc - gardenlinux 1061.0)"
+# glvd-data ingest-debsrc gardenlinux 1061.0 ./gardenlinux-packages/1061.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1435.0)"
+glvd-data ingest-debsrc gardenlinux 1435.0 ./gardenlinux-packages/1435.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1436.0)"
+glvd-data ingest-debsrc gardenlinux 1436.0 ./gardenlinux-packages/1436.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1491.0)"
+glvd-data ingest-debsrc gardenlinux 1491.0 ./gardenlinux-packages/1491.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1504.0)"
+glvd-data ingest-debsrc gardenlinux 1504.0 ./gardenlinux-packages/1504.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1510.0)"
+glvd-data ingest-debsrc gardenlinux 1510.0 ./gardenlinux-packages/1510.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1605.0)"
+glvd-data ingest-debsrc gardenlinux 1605.0 ./gardenlinux-packages/1605.0
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1654.0)"
+glvd-data ingest-debsrc gardenlinux 1654.0 ./gardenlinux-packages/1654.0
 echo "Run data ingestion (nvd)"
 glvd-data ingest-nvd
 echo "Run data combination (combine-deb)"
