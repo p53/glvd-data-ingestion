@@ -1,0 +1,89 @@
+# ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+# gitlab build pipeline for docker projects
+# ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+# Author:     florin-alexandru.peter@t-systems.com
+# Changelog:
+# ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+# more details: https://docs.gitlab.com/ee/ci/yaml/
+
+#define the docker image to be used
+
+# variables
+
+# The ordering of elements in stages defines the ordering of jobs' execution
+stages:
+  - build
+  - sync
+  - info
+
+variables:
+  GOPRIVATE: "gitlab.devops.telekom.de"
+  GOPROXY: "https://proxy.golang.org"
+  GOFLAGS: "-mod=vendor"
+  GO111MODULE: "off"
+  CODE_QUALITY_DISABLED: "true"
+  #TESTS_DISABLED: "true"
+  #BUILD_DISABLED: "true"
+
+.defaults_template: &defaults_definition
+  image: ${MTR_GITLAB_HOST}/osc/gardener/osc-builder:v1.3.0
+  tags:
+    - docker
+    - pes
+    - osc
+  before_script:
+    - mkdir -p ${GOPATH}/src/${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
+    - rm -rf ${GOPATH}/src/${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
+    - mv $CI_PROJECT_DIR ${GOPATH}/src/${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
+    - mkdir -p $CI_PROJECT_DIR/bin
+    - cd ${GOPATH}/src/${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
+
+build-image:
+  <<: *defaults_definition
+  stage: build
+  script:
+    - hack/prepare.sh
+    - VERSION=$(cat VERSION)
+    - hack/container-build.sh osc/gardener $VERSION
+  only:
+    - osc-main
+
+build-branches:
+  <<: *defaults_definition
+  stage: build
+  script:
+    - hack/container-build.sh osc/gardener ${CI_COMMIT_REF_NAME}
+  only:
+    - /feature-.*$/
+    - /bugfix-.*$/
+    - /release-fix-.*$/
+  except:
+    - tags
+
+sync-container-images:
+  extends: .defaults_template
+  stage: sync
+  script:
+  - hack/sync-images-mtr.sh
+  rules:
+    - changes:
+      - hack/osc-images.list
+
+sync-container-images-manual:
+  extends: .defaults_template
+  stage: sync
+  script:
+  - hack/sync-images-mtr.sh
+  when: manual
+
+images-info:
+  image: ${MTR_GITLAB_HOST}/osc/common/pipeline-community/osc-gitlab-runner-ci-builder-gardener:4.6.1_v2
+  tags:
+    - gardener-builder
+  stage: info
+  script:
+    - hack/image-info.py hack/osc-images.list > hack/osc-images.yaml
+  artifacts:
+    paths:
+      - hack/osc-images.yaml
+  when: manual
