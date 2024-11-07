@@ -52,7 +52,6 @@ build-branches:
   <<: *defaults_definition
   stage: build
   script:
-    - hack/prepare.sh
     - hack/container-build.sh osc/gardener ${CI_COMMIT_REF_NAME}
   only:
     - /feature-.*$/
