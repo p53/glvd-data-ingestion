@@ -42,7 +42,6 @@ build-image:
   <<: *defaults_definition
   stage: build
   script:
-    - hack/prepare.sh
     - VERSION=$(cat VERSION)
     - hack/container-build.sh osc/gardener $VERSION
   only:
