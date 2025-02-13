@@ -1,25 +1,34 @@
 #!/bin/bash
 
 set -euo pipefail
+set -x
 
-mkdir -p data/ingest-debsec/{debian,gardenlinux}/CVE
-mkdir -p data/ingest-debsec/debian/CVE
-mkdir -p data/ingest-debsrc/debian
-mkdir -p data/ingest-debsrc/var/lib/dpkg
-touch data/ingest-debsrc/var/lib/dpkg/status
+START=$(date +%s)
+
+mkdir -p /usr/local/src/data/ingest-debsec/{debian,gardenlinux}/CVE
+mkdir -p /usr/local/src/data/ingest-debsec/debian/CVE
+mkdir -p /usr/local/src/data/ingest-debsrc/{debian,gardenlinux}
+mkdir -p /usr/local/src/data/ingest-debsrc/var/lib/dpkg
+touch /usr/local/src/data/ingest-debsrc/var/lib/dpkg/status
 curl https://salsa.debian.org/security-tracker-team/security-tracker/-/raw/master/data/CVE/list?ref_type=heads \
-    --output data/ingest-debsec/debian/CVE/list
-mkdir -p conf/ingest-debsrc/
-curl https://raw.githubusercontent.com/gardenlinux/glvd-data-ingestion/main/conf/ingest-debsrc/apt.conf \
-    --output conf/ingest-debsrc/apt.conf
-curl https://raw.githubusercontent.com/gardenlinux/glvd-data-ingestion/main/conf/ingest-debsrc/debian.sources \
-    --output conf/ingest-debsrc/debian.sources
-APT_CONFIG=conf/ingest-debsrc/apt.conf apt-get -q update \
--o Dir="$PWD/data/ingest-debsrc/" \
--o Dir::Etc::sourcelist="$PWD/conf/ingest-debsrc/debian.sources" \
--o Dir::State="$PWD/data/ingest-debsrc/"
+    --output /usr/local/src/data/ingest-debsec/debian/CVE/list
+mkdir -p /usr/local/src/conf/ingest-debsrc/
+
+export APT_CONFIG=/usr/local/src/conf/ingest-debsrc/apt.conf 
+
+apt-get update \
+-o Dir="/usr/local/src/data/ingest-debsrc/debian/" \
+-o Dir::Etc::sourcelist="/usr/local/src/conf/ingest-debsrc/debian.sources" \
+-o Dir::State="/usr/local/src/data/ingest-debsrc/debian/"
+
+apt-get update \
+-o Dir="/usr/local/src/data/ingest-debsrc/gardenlinux/" \
+-o Dir::Etc::sourcelist="/usr/local/src/conf/ingest-debsrc/gardenlinux.sources" \
+-o Dir::State="/usr/local/src/data/ingest-debsrc/gardenlinux/"
+
 git clone --depth=1 https://salsa.debian.org/security-tracker-team/security-tracker
 
+find /usr/local/src/data -name '*source_Sources'
 mkdir -p gardenlinux-packages
 #curl -s https://packages.gardenlinux.io/gardenlinux/dists/1061.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1061.0.gz
 curl -s https://packages.gardenlinux.io/gardenlinux/dists/1435.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1435.0.gz
@@ -41,12 +50,26 @@ gunzip gardenlinux-packages/1654.0.gz
 gunzip gardenlinux-packages/today.gz
 
 echo "Run data ingestion (ingest-debsrc - debian trixie)"
-glvd-data ingest-debsrc debian trixie data/ingest-debsrc/lists/deb.debian.org_debian_dists_trixie_main_source_Sources
+python3 -m glvd.cli.data.ingest_debsrc debian trixie /usr/local/src/data/ingest-debsrc/debian/lists/deb.debian.org_debian_dists_trixie_main_source_Sources
 echo "Run data ingestion (ingest-debsrc - debian bookworm)"
-glvd-data ingest-debsrc debian bookworm data/ingest-debsrc/lists/deb.debian.org_debian_dists_bookworm_main_source_Sources
+python3 -m glvd.cli.data.ingest_debsrc debian bookworm /usr/local/src/data/ingest-debsrc/debian/lists/deb.debian.org_debian_dists_bookworm_main_source_Sources
 echo "Run data ingestion (ingest-debsec - debian)"
-glvd-data ingest-debsec debian security-tracker/data
+python3 -m glvd.cli.data.ingest_debsec debian security-tracker/data
+
 echo "Run data ingestion (ingest-debsrc - gardenlinux today)"
+python3 -m glvd.cli.data.ingest_debsrc gardenlinux today /usr/local/src/data/ingest-debsrc/gardenlinux/lists/packages.gardenlinux.io_gardenlinux_dists_today_main_source_Sources
+
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.4)"
+python3 -m glvd.cli.data.ingest_debsrc gardenlinux 1592.4 /usr/local/src/data/ingest-debsrc/gardenlinux/lists/packages.gardenlinux.io_gardenlinux_dists_1592.4_main_source_Sources
+
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.5)"
+python3 -m glvd.cli.data.ingest_debsrc gardenlinux 1592.5  /usr/local/src/data/ingest-debsrc/gardenlinux/lists/packages.gardenlinux.io_gardenlinux_dists_1592.5_main_source_Sources
+
+# Import with empty file as 1592.6 is not released yet -- not sure if there is an better option to do that
+EMPTY_FILE=$(mktemp)
+echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.6)"
+python3 -m glvd.cli.data.ingest_debsrc gardenlinux 1592.6 "$EMPTY_FILE"
+
 glvd-data ingest-debsrc gardenlinux today ./gardenlinux-packages/today
 # echo "Run data ingestion (ingest-debsrc - gardenlinux 1061.0)"
 # glvd-data ingest-debsrc gardenlinux 1061.0 ./gardenlinux-packages/1061.0
@@ -65,8 +88,22 @@ glvd-data ingest-debsrc gardenlinux 1605.0 ./gardenlinux-packages/1605.0
 echo "Run data ingestion (ingest-debsrc - gardenlinux 1654.0)"
 glvd-data ingest-debsrc gardenlinux 1654.0 ./gardenlinux-packages/1654.0
 echo "Run data ingestion (nvd)"
-glvd-data ingest-nvd
+echo date before nvd
+date -u +%Y-%m-%dT%H:%M:%S%Z
+START_NVD=$(date +%s);
+python3 -m glvd.cli.data.ingest_nvd
+echo date after nvd
+date -u +%Y-%m-%dT%H:%M:%S%Z
+END_NVD=$(date +%s);
+echo $((END_NVD-START_NVD)) | awk '{printf "Duration of nvd import: %d:%02d:%02d\n", $1/3600, ($1/60)%60, $1%60}'
+
+
 echo "Run data combination (combine-deb)"
-glvd-data combine-deb
+python3 -m glvd.cli.data.combine_deb
 echo "Run data combination (combine-all)"
-glvd-data combine-all
+python3 -m glvd.cli.data.combine_all
+
+
+# taken from https://stackoverflow.com/a/20249534
+END=$(date +%s);
+echo $((END-START)) | awk '{printf "Duration of run: %d:%02d:%02d\n", $1/3600, ($1/60)%60, $1%60}'
