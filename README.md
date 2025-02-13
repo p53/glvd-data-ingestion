@@ -1,28 +1,62 @@
 # Garden Linux Vulnerability Database - Data Ingestion
-This repository contains the workflow files to trigger a nightly pipeline for gathering data needed by the Garden Linux Security Tracker [glvd](https://github.com/gardenlinux/glvd) to process vulnerability requests from users.
 
-Thereby, the Github Action processes the following steps to gather all information from external sources and to push them to the corresponding database of `glvd`:
+This repository contains the code for gathering data needed by the Garden Linux Security Tracker [glvd](https://github.com/gardenlinux/glvd) to process vulnerability requests from users.
 
-| Step | Execution Environment | Description |
-|------|-----------------------|-------------|
-|`ingest-nvd`| EC2 Instance | This step ingest all data from NVD so that `glvd` don't need to request CVE information each time it requires it. |
-|`ingest-debsec`| Github Action | This step reads the CVE list of each supported distribution into the database, so that `glvd` can decide if CVEs might be fixed already.|
-|`ingest-debsrc`| Github Action | This step imports the information of all source packages of a supported distribution. |
-|`combine-deb`| Github Action | To keep the processing simple, this step puts all required information together and stores them in the `dev_cve` table.|
-|`combine-all`| Github Action | To keep the processing simple, this steps puts all required information together and stores them in the `all_cve` table.|
-
-Those Github Action steps are executed by the following workflow: [data_ingestion.yml](./.github/workflows/data_ingestion.yml)
-
-This workflow is triggered by the following events:
-* Pushes to this repo
-* Manually triggered via the WebUI
-* Each night at 2:00am UTC.
-
-The `ingest-nvd` step is the only step, that is not executed by this repository and its corresponding Github Action since this steps involves a lot of data from NVD which would exceed the general runtime of Github Actions. For this reason, this step is executed on the EC2 instance of `glvd` itself which speeds up this step by a huge margin. This is because the actual import then happens on localhost and it eliminates the need to send all gathered information from a Github Runner to the actual database over the internet which would slow down this step.
-
-Currently, the following distributions are supported by this Security Tracker:
+Currently, data for the following distributions is collected:
 * Debian Buster
 * Debian Bulleye
 * Debian Bookworm
 * Debian Trixie
-* Garden Linux >= TBD
+* Garden Linux today
+
+## Dev setup
+
+Download the apt sources index file with the help of this container image:
+
+```bash
+podman build -t sources-index-downloader -f Containerfile.apt-source
+podman run localhost/sources-index-downloader:latest > package-list
+```
+
+With this file, you can run the debsrc parser like so:
+
+```bash
+python -m venv venv
+source venv/bin/activate
+poetry install
+python3 -m glvd.data.debsrc package-list
+```
+
+### Run ingestion locally
+
+#### Database setup
+
+```bash
+podman network create glvd
+podman run -it --rm --name=glvd-postgres --network=glvd --publish 5432:5432 --env POSTGRES_USER=glvd --env POSTGRES_DB=glvd --env POSTGRES_PASSWORD=glvd ghcr.io/gardenlinux/glvd-postgres:latest
+podman run -it --rm --network=glvd --env PGHOST=glvd-postgres ghcr.io/gardenlinux/glvd-init:latest
+```
+
+
+Configure the postgres db credentials (`PG..` env vars)
+
+
+```bash
+export PGUSER=glvd
+export PGDATABASE=glvd
+export PGPASSWORD=glvd
+export PGHOST=localhost
+export PGPORT=5432
+```
+
+#### Run ingestion
+
+```bash
+python -m venv venv
+source venv/bin/activate
+poetry install
+python3 -m glvd.cli.data.ingest_debsrc gardenlinux today path/to/package-list
+python3 -m glvd.cli.data.ingest_nvd
+```
+
+(Replace `today` with the version, like `1443`)
