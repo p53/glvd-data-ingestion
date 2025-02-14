@@ -7,4 +7,5 @@ RUN apt-get update && \
     apt-get upgrade -y --no-install-recommends git curl debian-archive-keyring postgresql-client
 COPY . /usr/local/src
 COPY keyring.asc /etc/apt/trusted.gpg.d/keyring.asc
+copy extra-schema.sql /tmp/extra-schema.sql
 RUN pip install --break-system-packages --no-deps --editable /usr/local/src
