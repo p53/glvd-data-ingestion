@@ -27,27 +27,14 @@ apt-get update \
 -o Dir::State="/usr/local/src/data/ingest-debsrc/gardenlinux/"
 
 git clone --depth=1 https://salsa.debian.org/security-tracker-team/security-tracker
+git clone --depth=1 https://git.kernel.org/pub/scm/linux/security/vulns.git
 
 find /usr/local/src/data -name '*source_Sources'
 mkdir -p gardenlinux-packages
-#curl -s https://packages.gardenlinux.io/gardenlinux/dists/1061.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1061.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1435.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1435.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1436.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1436.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1491.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1491.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1504.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1504.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1510.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1510.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1605.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1605.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/1654.0/main/binary-amd64/Packages.gz > gardenlinux-packages/1654.0.gz
-curl -s https://packages.gardenlinux.io/gardenlinux/dists/today/main/binary-amd64/Packages.gz > gardenlinux-packages/today.gz
-#gunzip gardenlinux-packages/1061.0.gz
-gunzip gardenlinux-packages/1435.0.gz
-gunzip gardenlinux-packages/1436.0.gz
-gunzip gardenlinux-packages/1491.0.gz
-gunzip gardenlinux-packages/1504.0.gz
-gunzip gardenlinux-packages/1510.0.gz
-gunzip gardenlinux-packages/1605.0.gz
-gunzip gardenlinux-packages/1654.0.gz
-gunzip gardenlinux-packages/today.gz
+
+source /usr/local/src/convert_osc_images.sh
+
+convert_osc_images /usr/local/src/osc_gardenlinux_images
 
 echo "Run data ingestion (ingest-debsrc - debian trixie)"
 python3 -m glvd.cli.data.ingest_debsrc debian trixie /usr/local/src/data/ingest-debsrc/debian/lists/deb.debian.org_debian_dists_trixie_main_source_Sources
@@ -56,37 +43,6 @@ python3 -m glvd.cli.data.ingest_debsrc debian bookworm /usr/local/src/data/inges
 echo "Run data ingestion (ingest-debsec - debian)"
 python3 -m glvd.cli.data.ingest_debsec debian security-tracker/data
 
-echo "Run data ingestion (ingest-debsrc - gardenlinux today)"
-python3 -m glvd.cli.data.ingest_debsrc gardenlinux today /usr/local/src/data/ingest-debsrc/gardenlinux/lists/packages.gardenlinux.io_gardenlinux_dists_today_main_source_Sources
-
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.4)"
-python3 -m glvd.cli.data.ingest_debsrc gardenlinux 1592.4 /usr/local/src/data/ingest-debsrc/gardenlinux/lists/packages.gardenlinux.io_gardenlinux_dists_1592.4_main_source_Sources
-
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.5)"
-python3 -m glvd.cli.data.ingest_debsrc gardenlinux 1592.5  /usr/local/src/data/ingest-debsrc/gardenlinux/lists/packages.gardenlinux.io_gardenlinux_dists_1592.5_main_source_Sources
-
-# Import with empty file as 1592.6 is not released yet -- not sure if there is an better option to do that
-EMPTY_FILE=$(mktemp)
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1592.6)"
-python3 -m glvd.cli.data.ingest_debsrc gardenlinux 1592.6 "$EMPTY_FILE"
-
-glvd-data ingest-debsrc gardenlinux today ./gardenlinux-packages/today
-# echo "Run data ingestion (ingest-debsrc - gardenlinux 1061.0)"
-# glvd-data ingest-debsrc gardenlinux 1061.0 ./gardenlinux-packages/1061.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1435.0)"
-glvd-data ingest-debsrc gardenlinux 1435.0 ./gardenlinux-packages/1435.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1436.0)"
-glvd-data ingest-debsrc gardenlinux 1436.0 ./gardenlinux-packages/1436.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1491.0)"
-glvd-data ingest-debsrc gardenlinux 1491.0 ./gardenlinux-packages/1491.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1504.0)"
-glvd-data ingest-debsrc gardenlinux 1504.0 ./gardenlinux-packages/1504.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1510.0)"
-glvd-data ingest-debsrc gardenlinux 1510.0 ./gardenlinux-packages/1510.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1605.0)"
-glvd-data ingest-debsrc gardenlinux 1605.0 ./gardenlinux-packages/1605.0
-echo "Run data ingestion (ingest-debsrc - gardenlinux 1654.0)"
-glvd-data ingest-debsrc gardenlinux 1654.0 ./gardenlinux-packages/1654.0
 echo "Run data ingestion (nvd)"
 echo date before nvd
 date -u +%Y-%m-%dT%H:%M:%S%Z
@@ -103,6 +59,8 @@ python3 -m glvd.cli.data.combine_deb
 echo "Run data combination (combine-all)"
 python3 -m glvd.cli.data.combine_all
 
+echo "Run kernel CVE ingestion"
+python3 -m glvd.cli.data.ingest_kernel vulns/cve/published/
 
 # taken from https://stackoverflow.com/a/20249534
 END=$(date +%s);

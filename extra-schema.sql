@@ -4,7 +4,97 @@
 -- A CVE with context information will not be visible in the default view.
 -- Context information might be something like 'this does not apply in usage scenario xy'
 
-CREATE TABLE public.cve_context (
+-- START OF OSC SPECIFIC SCHEMA
+
+CREATE TABLE IF NOT EXISTS public.all_cve (
+    cve_id text NOT NULL,
+    last_mod timestamp with time zone DEFAULT now() NOT NULL,
+    data json NOT NULL
+);
+
+ALTER TABLE public.all_cve OWNER TO glvd;
+
+ALTER TABLE ONLY public.all_cve
+    ADD CONSTRAINT all_cve_pkey PRIMARY KEY (cve_id);
+
+CREATE TABLE IF NOT EXISTS public.dist_cpe (
+    id integer NOT NULL,
+    cpe_vendor text NOT NULL,
+    cpe_product text NOT NULL,
+    cpe_version text NOT NULL,
+    deb_codename text NOT NULL
+);
+
+ALTER TABLE public.dist_cpe OWNER TO glvd;
+
+CREATE SEQUENCE public.dist_cpe_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+ALTER SEQUENCE public.dist_cpe_id_seq OWNER TO glvd;
+
+ALTER SEQUENCE public.dist_cpe_id_seq OWNED BY public.dist_cpe.id;
+
+ALTER TABLE ONLY public.dist_cpe ALTER COLUMN id SET DEFAULT nextval('public.dist_cpe_id_seq'::regclass);
+
+ALTER TABLE ONLY public.dist_cpe
+    ADD CONSTRAINT dist_cpe_pkey PRIMARY KEY (id);
+
+CREATE TABLE IF NOT EXISTS public.debsrc (
+    dist_id integer NOT NULL,
+    last_mod timestamp with time zone DEFAULT now() NOT NULL,
+    deb_source text NOT NULL,
+    deb_version public.debversion NOT NULL
+);
+
+ALTER TABLE public.debsrc OWNER TO glvd;
+
+ALTER TABLE ONLY public.debsrc
+    ADD CONSTRAINT debsrc_pkey PRIMARY KEY (dist_id, deb_source);
+
+ALTER TABLE ONLY public.debsrc
+    ADD CONSTRAINT debsrc_dist_id_fkey FOREIGN KEY (dist_id) REFERENCES public.dist_cpe(id);
+
+CREATE TABLE IF NOT EXISTS public.nvd_cve (
+    cve_id text NOT NULL,
+    last_mod timestamp with time zone NOT NULL,
+    data json NOT NULL
+);
+
+ALTER TABLE public.nvd_cve OWNER TO glvd;
+
+ALTER TABLE ONLY public.nvd_cve
+    ADD CONSTRAINT nvd_cve_pkey PRIMARY KEY (cve_id);
+
+CREATE TABLE IF NOT EXISTS public.deb_cve (
+    dist_id integer NOT NULL,
+    cve_id text NOT NULL,
+    last_mod timestamp with time zone DEFAULT now() NOT NULL,
+    cvss_severity integer,
+    deb_source text NOT NULL,
+    deb_version public.debversion NOT NULL,
+    deb_version_fixed public.debversion,
+    debsec_vulnerable boolean NOT NULL,
+    data_cpe_match json NOT NULL
+);
+
+ALTER TABLE public.deb_cve OWNER TO glvd;
+
+ALTER TABLE ONLY public.deb_cve
+    ADD CONSTRAINT deb_cve_pkey PRIMARY KEY (dist_id, cve_id, deb_source);
+
+CREATE INDEX deb_cve_search ON public.deb_cve USING btree (dist_id, debsec_vulnerable, deb_source, deb_version);
+
+ALTER TABLE ONLY public.deb_cve
+    ADD CONSTRAINT deb_cve_dist_id_fkey FOREIGN KEY (dist_id) REFERENCES public.dist_cpe(id);
+
+-- END OF OSC SPECIFIC SCHEMA
+
+CREATE TABLE IF NOT EXISTS public.cve_context (
     dist_id integer NOT NULL,
     cve_id text NOT NULL,
     create_date timestamp with time zone DEFAULT now() NOT NULL,
@@ -18,7 +108,6 @@ ALTER TABLE public.cve_context OWNER TO glvd;
 
 ALTER TABLE ONLY public.cve_context
     ADD CONSTRAINT cve_context_pkey PRIMARY KEY (dist_id, cve_id, create_date, context_descriptor);
-
 
 -- View: public.cve_with_context
 
@@ -175,7 +264,7 @@ ALTER TABLE public.cvedetails
 
 CREATE OR REPLACE VIEW public.nvd_exclusive_cve
  AS
- SELECT nvd_cve.cve_id, nvd_cve.data,
+ SELECT nvd_cve.cve_id, nvd_cve.data
    FROM nvd_cve
      LEFT JOIN all_cve ON nvd_cve.cve_id = all_cve.cve_id
   WHERE all_cve.cve_id IS NULL
