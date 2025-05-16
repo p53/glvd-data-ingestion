@@ -101,6 +101,6 @@ class DistCpeMapperGardenlinux(DistCpeMapper):
         return DistCpe(
             cpe_vendor='osc',
             cpe_product='gardenlinux',
-            cpe_version=version,
+            cpe_version=codename,
             deb_codename=codename,
         )

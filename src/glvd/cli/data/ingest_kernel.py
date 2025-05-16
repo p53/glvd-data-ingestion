@@ -29,15 +29,71 @@ logger = logging.getLogger(__name__)
 # fixme(fwilhe): Get rid of the need for manual maintenance.
 lts_versions = ["6.6", "6.12"]
 
-# List of irrelevant kernel submodules in the context of Garden Linux.
-# We still record CVEs related to those submodules, but we'll focus less on them.
-irrelevant_submodules = [
-    "afs", "xen", "x86/hyperv", "wifi", "video/", "staging", "drm", "can", "Bluetooth", "mmc", "nfc", "thunderbolt",
-    "s390", "riscv", "powerpc", "nouveau", "media", "leds", "usb", "MIPS", "nilfs2", "ubifs", "ocfs2", "spi", "i3c",
-    "um", "udf", "atm", "eventfs", "fs/9p", "gtp", "hid", "i2c", "ice", "hwmon", "mailbox", "misc", "f2fs", "libfs",
-    "dma-buf", "binder", "alsa", "dev/parport", "closures", "devres", "fs/ntfs3", "hfs", "hfsplus", "ibmvnic", "iio",
-    "jfs", "misdn", "padata", "pds_core", "parisc", "loongarch"
+# List of irrelevant kernel subsystems in the context of Garden Linux.
+# We still record CVEs related to those subsystems, but we'll focus less on them.
+irrelevant_subsystems = [
+    "afs",
+    "xen",
+    "x86/hyperv",
+    "wifi",
+    "video/",
+    "staging",
+    "drm",
+    "can",
+    "Bluetooth",
+    "mmc",
+    "nfc",
+    "thunderbolt",
+    "s390",
+    "riscv",
+    "powerpc",
+    "nouveau",
+    "media",
+    "leds",
+    "usb",
+    "MIPS",
+    "nilfs2",
+    "ubifs",
+    "ocfs2",
+    "spi",
+    "i3c",
+    "um",
+    "udf",
+    "atm",
+    "eventfs",
+    "fs/9p",
+    "gtp",
+    "hid",
+    "i2c",
+    "ice",
+    "hwmon",
+    "mailbox",
+    "misc",
+    "f2fs",
+    "libfs",
+    "dma-buf",
+    "binder",
+    "alsa",
+    "dev/parport",
+    "closures",
+    "devres",
+    "fs/ntfs3",
+    "hfs",
+    "hfsplus",
+    "ibmvnic",
+    "iio",
+    "jfs",
+    "misdn",
+    "padata",
+    "pds_core",
+    "parisc",
+    "loongarch",
+    "isofs",
+    "sound",
+    "drivers/soc/samsung",
+    "drivers/hsi",
 ]
+
 
 def compare_versions(v1: str, v2: str) -> int:
     v1_parts = list(map(int, v1.split(".")))
@@ -58,15 +114,17 @@ def compare_versions(v1: str, v2: str) -> int:
     return 0
 
 
-def is_relevant_module(program_files: list[str]) -> bool:
+def is_relevant_subsystem(program_files: list[str]) -> bool:
     for file in program_files:
-        for submodule in irrelevant_submodules:
+        for submodule in irrelevant_subsystems:
             if submodule in file:
                 return False
     return True
 
 
-def get_fixed_versions(lts_versions: list[str], cve_data: dict) -> dict[str, str | None]:
+def get_fixed_versions(
+    lts_versions: list[str], cve_data: dict
+) -> dict[str, str | None]:
     fixed_versions = dict.fromkeys(lts_versions, None)
 
     for entry in cve_data["containers"]["cna"]["affected"]:
@@ -142,7 +200,7 @@ class IngestKernel:
         program_files = []
         for entry in cve_data["containers"]["cna"]["affected"]:
             program_files.extend(entry.get("programFiles", []))
-        relevant_module = is_relevant_module(program_files)
+        relevant_subsystem = is_relevant_subsystem(program_files)
 
         # Get fixed versions for the specified LTS kernels
         fixed_versions = get_fixed_versions(lts_versions, cve_data)
@@ -162,17 +220,17 @@ class IngestKernel:
                     lts_version=lts,
                     fixed_version=version,
                     is_fixed=is_fixed,
-                    is_relevant_module=relevant_module,
+                    is_relevant_subsystem=relevant_subsystem,
                     source_data=contents,
                 )
                 .on_conflict_do_update(
-                    index_elements=['cve_id', 'lts_version'],
+                    index_elements=["cve_id", "lts_version"],
                     set_={
-                        'fixed_version': version,
-                        'is_fixed': is_fixed,
-                        'is_relevant_module': relevant_module,
-                        'source_data': contents,
-                    }
+                        "fixed_version": version,
+                        "is_fixed": is_fixed,
+                        "is_relevant_subsystem": relevant_subsystem,
+                        "source_data": contents,
+                    },
                 )
             )
 
@@ -180,9 +238,6 @@ class IngestKernel:
         self,
         engine: AsyncEngine,
     ) -> None:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-
         async with async_sessionmaker(engine)() as session:
             files = self.iterate_kernel_cve_json_files()
 

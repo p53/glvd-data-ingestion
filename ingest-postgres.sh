@@ -14,7 +14,7 @@ curl https://salsa.debian.org/security-tracker-team/security-tracker/-/raw/maste
     --output /usr/local/src/data/ingest-debsec/debian/CVE/list
 mkdir -p /usr/local/src/conf/ingest-debsrc/
 
-export APT_CONFIG=/usr/local/src/conf/ingest-debsrc/apt.conf 
+export APT_CONFIG=/usr/local/src/conf/ingest-debsrc/apt.conf
 
 apt-get update \
 -o Dir="/usr/local/src/data/ingest-debsrc/debian/" \

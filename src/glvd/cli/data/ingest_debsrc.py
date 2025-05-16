@@ -85,6 +85,9 @@ class IngestDebsrc:
                 await session.delete(entry)
                 continue
 
+            if self.dist.cpe_product == 'gardenlinux':
+                new_entry.gardenlinux_version = self.dist.cpe_version
+
             # Update object in place. Only real changes will be committed
             entry.merge(new_entry)
 
@@ -108,6 +111,8 @@ class IngestDebsrc:
 
         for entry in file.values():
             entry.dist = dist
+            if dist.cpe_product == 'gardenlinux':
+                entry.gardenlinux_version = dist.cpe_version
             session.add(entry)
 
     async def import_file(
@@ -123,9 +128,6 @@ class IngestDebsrc:
         self,
         engine: AsyncEngine,
     ) -> None:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
-
         async with async_sessionmaker(engine)() as session:
             await self.import_file(session)
             await session.commit()
