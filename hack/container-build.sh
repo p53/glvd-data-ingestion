@@ -13,7 +13,7 @@ trap timing EXIT
 cd $GOPATH || exit
 
 LABEL=""
-if [[ "$2" =~ ^feature-.*|^bugfix-.*|^v[0-9]+.[0-9]+.[0-9]+-[0-9]+.ci-.* ]]; then
+if [[ "$2" =~ ^dev$|^feature-.*|^bugfix-.*|^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+\.ci-.* ]]; then
     LABEL='--label quay.expires-after=14d'
     echo "set $LABEL"
 fi
