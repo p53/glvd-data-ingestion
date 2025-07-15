@@ -1,32 +1,14 @@
-# ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-# gitlab build pipeline for docker projects
-# ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-# Author:     florin-alexandru.peter@t-systems.com
-# Changelog:
-# ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-# more details: https://docs.gitlab.com/ee/ci/yaml/
-
-#define the docker image to be used
-
-# variables
-
-# The ordering of elements in stages defines the ordering of jobs' execution
+---
 stages:
   - build
-  - sync
-  - info
+  - release
+  - notification
 
 variables:
-  GOPRIVATE: "gitlab.devops.telekom.de"
-  GOPROXY: "https://proxy.golang.org"
-  GOFLAGS: "-mod=vendor"
-  GO111MODULE: "off"
-  CODE_QUALITY_DISABLED: "true"
-  #TESTS_DISABLED: "true"
-  #BUILD_DISABLED: "true"
+  RELEASE_IMAGE: registry.gitlab.com/gitlab-org/release-cli:latest
 
 .defaults_template: &defaults_definition
-  image: ${MTR_GITLAB_HOST}/osc/gardener/osc-builder:v1.3.0
+  image: ${MTR_GITLAB_HOST}/osc/gardener/osc-builder:v5.0.3
   tags:
     - docker
     - pes
@@ -38,61 +20,7 @@ variables:
     - mkdir -p $CI_PROJECT_DIR/bin
     - cd ${GOPATH}/src/${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git
 
-build-dev:
-  <<: *defaults_definition
-  stage: build
-  script:
-    - hack/container-build.sh osc/gardener dev
-  only:
-    - osc/dev
-
-build-tag:
-  <<: *defaults_definition
-  stage: build
-  script:
-    - hack/container-build.sh osc/gardener ${CI_COMMIT_TAG}
-  only:
-    # must match 0.0.0...
-    - /^v(\d+)\.(\d+)\.(\*|\d+).*$/
-  except:
-    - branches
-
-build-branches:
-  <<: *defaults_definition
-  stage: build
-  script:
-    - hack/container-build.sh osc/gardener ${CI_COMMIT_REF_NAME}
-  only:
-    - /feature-.*$/
-    - /bugfix-.*$/
-    - /release-fix-.*$/
-  except:
-    - tags
-
-sync-container-images:
-  extends: .defaults_template
-  stage: sync
-  script:
-  - hack/sync-images-mtr.sh
-  rules:
-    - changes:
-      - hack/osc-images.list
-
-sync-container-images-manual:
-  extends: .defaults_template
-  stage: sync
-  script:
-  - hack/sync-images-mtr.sh
-  when: manual
-
-images-info:
-  image: ${MTR_GITLAB_HOST}/osc/common/pipeline-community/osc-gitlab-runner-ci-builder-gardener:4.6.1_v2
-  tags:
-    - gardener-builder
-  stage: info
-  script:
-    - hack/image-info.py hack/osc-images.list > hack/osc-images.yaml
-  artifacts:
-    paths:
-      - hack/osc-images.yaml
-  when: manual
+include:
+  - .gitlab/ci/build.yml
+  - .gitlab/ci/release.yml
+  - .gitlab/ci/notification.yml
