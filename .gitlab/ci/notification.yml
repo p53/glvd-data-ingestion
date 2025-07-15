@@ -1,0 +1,24 @@
+---
+.release_notify_script:
+  stage: notification
+  image: alpine/curl
+  needs:
+    - make_release
+  script:
+    - |
+      cat << EOF > notify.json
+      {
+        "text": "### GLVD DATA INGESTION RELEASE $CI_COMMIT_TAG\n$(cat RELEASE_NOTES.md|sed -E 's/(.*)/\1\\n/')"
+      }
+      EOF
+      curl -i -X POST -H 'Content-Type: application/json' -d @notify.json "${NOTIFICATION_URL}"
+  tags:
+    - pes
+    - docker
+    - osc
+
+notify_private:
+  extends: .release_notify_script
+  rules:
+    - if: $CI_COMMIT_TAG =~ $RELEASE_NOTIFICATION_REGEX
+      when: always
