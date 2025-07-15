@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "glvd-data-ingestion"
-version = "0.1.0"
+version = "5.0.1"
 description = "Garden Linux Vulnerability Database"
 license = "MIT"
 authors = []
