@@ -1,6 +1,13 @@
 Enabled: yes
 Types: deb-src
-URIs: https://deb.debian.org/debian 
-Suites: buster bullseye bookworm trixie
-Components: main 
+URIs: https://deb.debian.org/debian
+Suites: bullseye bookworm trixie
+Components: main
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Enabled: yes
+Types: deb-src
+URIs: https://archive.debian.org/debian
+Suites: buster
+Components: main
 Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg

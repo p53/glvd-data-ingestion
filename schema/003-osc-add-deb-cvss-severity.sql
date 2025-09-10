@@ -1,3 +1,6 @@
+SELECT
+    assert_latest_migration (2);
+
 CREATE OR REPLACE VIEW public.sourcepackagecve AS
 SELECT
     all_cve.cve_id,
@@ -45,7 +48,7 @@ SELECT
         ((deb_cve.data_cpe_match -> 'deb'::text) ->> 'cvssSeverity'::text)
     ELSE
         NULL::text
-    END AS deb_cvss_severity,
+    END AS deb_cvss_severity
 FROM
     all_cve
     JOIN deb_cve USING (cve_id)
@@ -76,7 +79,9 @@ SELECT
     ((((nvd_cve.data -> 'metrics'::text) -> 'cvssMetricV31'::text) -> 0) -> 'cvssData'::text) ->> 'vectorString'::text AS vector_string_v31,
     ((((nvd_cve.data -> 'metrics'::text) -> 'cvssMetricV30'::text) -> 0) -> 'cvssData'::text) ->> 'vectorString'::text AS vector_string_v30,
     ((((nvd_cve.data -> 'metrics'::text) -> 'cvssMetricV2'::text) -> 0) -> 'cvssData'::text) ->> 'vectorString'::text AS vector_string_v2,
-    array_agg((deb_cve.data_cpe_match -> 'deb'::text) ->> 'cvssSeverity'::text) AS deb_cvss_severity
+    array_agg((deb_cve.data_cpe_match -> 'deb'::text) ->> 'cvssSeverity'::text) AS deb_cvss_severity,
+	nvd_cve.data ->> 'published'::text AS published_text,
+    nvd_cve.data ->> 'lastModified'::text AS modified_text
 FROM
     nvd_cve
     JOIN deb_cve USING (cve_id)
@@ -84,3 +89,6 @@ FROM
     FULL JOIN cve_context USING (cve_id, dist_id)
 GROUP BY
     nvd_cve.cve_id;
+
+SELECT
+    log_migration (3);
